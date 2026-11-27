@@ -1,8 +1,11 @@
 <?php
 // Procesa el formulario de contacto y envía un mail a la casilla de la empresa.
-// Configurar aquí cuando se tengan las credenciales SMTP reales del hosting (ver .env.example).
+// Usa SMTP real (lib/smtp-mailer.php + mail-config.php) si está configurado;
+// si no, cae a mail() nativo de PHP (ver mail-config.example.php).
 
 declare(strict_types=1);
+
+require_once __DIR__ . '/lib/smtp-mailer.php';
 
 $destino = 'mori@morisrl.com.ar';
 
@@ -59,20 +62,31 @@ $cuerpo .= "Email: {$email}\n";
 $cuerpo .= "Asunto: {$asunto}\n\n";
 $cuerpo .= "Mensaje:\n{$mensaje}\n";
 
-$headers = [];
-$headers[] = 'MIME-Version: 1.0';
-$headers[] = 'Content-type: text/plain; charset=UTF-8';
-// El From debe ser del propio dominio para no chocar con filtros anti-spam (SPF/DKIM);
-// el email del visitante va en Reply-To para poder responderle directamente.
-$headers[] = 'From: Formulario Web <no-responder@morisrl.com.ar>';
-$headers[] = 'Reply-To: ' . $nombre . ' <' . $email . '>';
+$asuntoCompleto = '[Web] ' . $asunto;
+$replyTo = $nombre . ' <' . $email . '>';
 
-$enviado = mail(
-  $destino,
-  '[Web] ' . $asunto,
-  $cuerpo,
-  implode("\r\n", $headers)
-);
+$configFile = __DIR__ . '/mail-config.php';
+$enviado = false;
+
+if (is_file($configFile)) {
+  $config = require $configFile;
+  try {
+    $mailer = new SmtpMailer($config['host'], $config['port'], $config['username'], $config['password']);
+    $mailer->send($config['username'], 'Formulario Web', $destino, $replyTo, $asuntoCompleto, $cuerpo);
+    $enviado = true;
+  } catch (SmtpMailerException $e) {
+    error_log('Error SMTP contacto-enviar.php: ' . $e->getMessage());
+    $enviado = false;
+  }
+} else {
+  // Sin mail-config.php: intento con mail() nativo (requiere sendmail en el hosting).
+  $headers = [];
+  $headers[] = 'MIME-Version: 1.0';
+  $headers[] = 'Content-type: text/plain; charset=UTF-8';
+  $headers[] = 'From: Formulario Web <no-responder@morisrl.com.ar>';
+  $headers[] = 'Reply-To: ' . $replyTo;
+  $enviado = mail($destino, $asuntoCompleto, $cuerpo, implode("\r\n", $headers));
+}
 
 if ($enviado) {
   irAGracias();

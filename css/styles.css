@@ -212,7 +212,7 @@ form.contact-form{display:flex;flex-direction:column;gap:16px;}
 .social-icon svg{width:17px;height:17px;}
 .social-icon:hover{background:var(--brand);color:#fff;}
 .footer-bottom{border-top:1px solid rgba(255,255,255,.1);padding:18px 0;font-size:13px;color:#7f8c92;}
-.footer-bottom-inner{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px 20px;}
+.footer-bottom-inner{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:8px 28px;text-align:center;}
 .footer-bottom-inner a{color:#7f8c92;transition:color .15s;}
 .footer-bottom-inner a:hover{color:#fff;}
 
